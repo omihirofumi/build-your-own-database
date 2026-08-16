@@ -25,16 +25,18 @@ pub fn saveData2(io: Io, path: []const u8, data: []const u8) !void {
     const tmp_file_name = try std.fmt.bufPrint(&buf, "{s}.tmp.{d}", .{ path, random.int(u64) });
     const tmp = try cwd.createFile(io, tmp_file_name, .{ .truncate = true });
 
-    defer {
-        tmp.close();
-    }
+    defer tmp.close(io);
 
-    errdefer {
-        cwd.deleteFile(io, tmp_file_name) catch {};
-    }
+    errdefer cwd.deleteFile(io, tmp_file_name) catch {};
 
     try tmp.writeStreamingAll(io, data);
     try tmp.sync(io);
 
     try cwd.rename(tmp_file_name, cwd, path, io);
+
+    // open a dir as a file
+    const dir = try cwd.openFile(io, ".", .{});
+    defer dir.close(io);
+
+    try dir.sync(io);
 }
